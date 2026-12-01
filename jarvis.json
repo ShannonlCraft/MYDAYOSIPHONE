@@ -1,3 +1,1 @@
-{
-  "tasks": []
-}
+{"tasks":[{"id":2026112301,"text":"Create the Chair OS Square account (business name: Chair OS, link its own bank account) so subscription money stays separate from S.Craft Blendz"},{"id":2026112302,"text":"Move Chair OS subscription billing to the new Square account, then run a test payment and confirm the receipt says Chair OS"},{"id":2026112303,"text":"Build the $10/month Chair OS tester plan with a signup link locked to their emails (mother-in-law, sister-in-law, salon women)"}]}
