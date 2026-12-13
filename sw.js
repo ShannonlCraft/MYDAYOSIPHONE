@@ -1,6 +1,6 @@
 /* My Day service worker */
-const CACHE_NAME = "myday-v7";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./MyDay_Icon_Transparent.png"];
+const CACHE_NAME = "myday-sync-preview-v8";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./sync/config.js", "./sync/core.js", "./sync/browser.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
@@ -16,6 +16,8 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const req = event.request;
+  // Auth and database traffic must never enter the PWA cache.
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   const isPage = req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html");
   if (isPage) {
     event.respondWith(
