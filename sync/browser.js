@@ -45,6 +45,8 @@ window.MyDaySync={
  // The task delete animation is asynchronous, so it calls this around the actual save.
  deleting(key,fn){return this.explicit([key],fn);},
  run,
+ inboxReady(){return !config.enabled||!!(session&&replica?._wasPulled);},
+ hasTaskRecord(id){return !!replica?.state.records[JSON.stringify(['sc_tasks_v4','@'+String(id)])];},
  recurringId(id,date){let h=2166136261;for(const c of String(id)+':'+date){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return 8000000000000000+(h>>>0);},
  numericId(){const a=new Uint32Array(2);crypto.getRandomValues(a);return (a[0]&0x1fffff)*4294967296+a[1];}
 };
@@ -56,7 +58,7 @@ async function auth(){session=parse(localStorage.getItem('myday_sync_session_v1'
 async function run(){
  if(!config.enabled||!replica||!session)return;
  if(busy){again=true;return;}busy=true;error='';paint();
- const work=async()=>{await auth();let receipt;await replica.sync({pull:async()=>{const r=await request('/rest/v1/rpc/myday_pull',{device_id:device});receipt=r.readToken;return r;},push:async(version,records)=>{const r=await request('/rest/v1/rpc/myday_push',{device_id:device,read_token:receipt,expected_version:version,incoming:records});receipt=r.readToken;return r;}},{apply:project});};
+ const work=async()=>{await auth();let receipt;await replica.sync({pull:async()=>{const r=await request('/rest/v1/rpc/myday_pull',{device_id:device});receipt=r.readToken;return r;},push:async(version,records)=>{const r=await request('/rest/v1/rpc/myday_push',{device_id:device,read_token:receipt,expected_version:version,incoming:records});receipt=r.readToken;return r;}},{apply:project});await pullJarvisInbox();};
  try{if(navigator.locks)await navigator.locks.request('myday-sync',work);else await work();}catch(e){error='Sync paused: '+e.message;}finally{busy=false;paint();if(again){again=false;changed();}}
 }
 function paint(){const s=document.getElementById('mydaySyncStatus');if(s)s.textContent=error||(!config.enabled?'Sync is awaiting the dedicated My Day backend.':busy?'Syncing…':!session?'Sign in once on this device.':replica?.state.lastSynced?'Last synced '+new Date(replica.state.lastSynced).toLocaleString():'Shared data downloaded. Tap Sync to finish.');}

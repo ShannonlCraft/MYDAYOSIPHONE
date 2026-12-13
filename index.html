@@ -1828,6 +1828,7 @@ function openMyCalendar(){
 (function(){try{['sc_cal_v2','sc_gcal_cfg_v2','sc_gcal_token_v2','sc_gcal_token_expiry_v2'].forEach(k=>localStorage.removeItem(k));}catch(e){}})();
 const K_JARVIS_SEEN='sc_jarvis_seen_v1';
 async function pullJarvisInbox(){
+  if(!MyDaySync.inboxReady())return;
   try{
     const res=await fetch('./jarvis.json',{cache:'no-store'});
     if(!res.ok)return;
@@ -1838,7 +1839,7 @@ async function pullJarvisInbox(){
     let added=0;
     items.forEach(it=>{
       if(!it||typeof it.id!=='number'||!it.text)return;
-      if(seen.includes(it.id)||tasks.some(t=>t.id===it.id))return;
+      if(!MyDaySync.inboxReady()||MyDaySync.hasTaskRecord(it.id)||seen.includes(it.id)||tasks.some(t=>t.id===it.id))return;
       tasks.unshift({id:it.id,text:String(it.text).slice(0,200),completed:false,createdAt:new Date().toISOString(),deadline:it.deadline||null,priority:'',pinned:false,jarvis:true,notes:''});
       seen.push(it.id);added++;
     });

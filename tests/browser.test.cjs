@@ -1,9 +1,10 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const http=require('node:http');const fs=require('node:fs');const path=require('node:path');const {chromium}=require('@playwright/test');const {PGlite}=require('@electric-sql/pglite');
 const owner='00000000-0000-0000-0000-000000000001';
 test('two actual browser profiles + SQL backend: bootstrap, add, offline conflict, explicit delete, network recovery, habits and backup unchanged',async()=>{
- const db=new PGlite();let browser;const errors=[];let cut=false,loseAck=false,pushes=0;const pushDevices=[];
+ const db=new PGlite();let browser;const errors=[];let cut=false,loseAck=false,pushes=0;let inbox=[];const pushDevices=[];
  const server=http.createServer(async(req,res)=>{
  try{
+ if(req.url.startsWith('/jarvis.json')){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({tasks:inbox}));return;}
  if(req.url==='/sync/config.js'){res.setHeader('Content-Type','text/javascript');res.end(`window.MYDAY_SYNC_CONFIG={enabled:true,url:'http://127.0.0.1:${server.address().port}',anonKey:'test-only',ownerId:'${owner}'};`);return;}
  if(req.url.startsWith('/rest/v1/rpc/')){
   let body='';for await(const chunk of req)body+=chunk;const args=JSON.parse(body);const pushing=req.url.endsWith('myday_push');if(pushing){pushes++;pushDevices.push(args.device_id);}
@@ -32,6 +33,7 @@ test('two actual browser profiles + SQL backend: bootstrap, add, offline conflic
  // Stable habit identity: remove one habit; the other check stays with Habit B.
  await B.page.evaluate(()=>{habitState[1]=true;save();deleteHabitFromSettings(0);});await run(B.page);await run(A.page);const habits=await A.page.evaluate(()=>({habits:getHabits(),checks:habitState}));assert.equal(habits.habits.length,1);assert.equal(habits.habits[0].text,'Habit B');assert.equal(habits.checks[0],true);
  await B.page.evaluate(()=>{toggleTask(101);localStorage.removeItem(K.RESET);checkReset();});await run(B.page);await run(A.page);assert(!(await tasks(A.page)).some(t=>t.id===101),'daily archive stays out of task list');const archived=(await db.query('select records from public.myday_dataset')).rows[0].records;assert(Object.values(archived).some(r=>r.path.includes('@101')&&r.path.at(-1)==='archived'&&r.value===true&&!r.deleted));
+ inbox=[{id:999,text:'Controlled inbox task'}];await A.page.evaluate(()=>pullJarvisInbox());await run(A.page);await run(B.page);assert((await tasks(B.page)).some(t=>t.id===999));await B.page.evaluate(()=>deleteTask(999));await run(B.page);await run(A.page);const C=await profile(null);await run(C.page);await C.page.evaluate(()=>pullJarvisInbox());assert(!(await tasks(C.page)).some(t=>t.id===999),'inbox must not resurrect a tombstoned task on a fresh device');
  assert.deepEqual(errors,[]);
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));await db.close();}
 });

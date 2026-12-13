@@ -25,6 +25,8 @@ unchanged until the gates below are satisfied.
   before projections; interrupted projections recover from that envelope on open.
   Storage/quota failures stop sync. Multiple tabs merge journals and refresh views.
 - Daily completed-task archival remains an archival flag, not a deletion.
+- Jarvis inbox ingestion waits for the first shared download and respects existing
+  task records and tombstones, preventing fresh-device reimport of deleted tasks.
 - Manual backup export/import source is byte-identical to the starting build.
 - Settings includes login, manual Sync, status, last-sync time and local sign-out.
 - The preview bumps the service-worker cache to `myday-sync-preview-v8`, caches
